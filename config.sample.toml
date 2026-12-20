@@ -1,0 +1,77 @@
+# Serbero configuration. Copy to config.toml and edit.
+# Reference: docs/spec.md §9. Secrets are never stored here: each *_env
+# field names the environment variable that holds the secret, or, with
+# _FILE appended (SERBERO_PRIVATE_KEY_FILE), a file that holds it.
+
+[serbero]
+private_key_env = "SERBERO_PRIVATE_KEY"   # hex private key of Serbero's solver identity
+db_path = "serbero.db"
+log_level = "info"                        # overridden by SERBERO_LOG
+
+[mostro]
+# Replace with the hex pubkey of the Mostro node Serbero serves.
+pubkey = "79be667ef9dcbbac55a06295ce870b07029bfcdb2dce28d959f2815b16f81798"
+# Use relays verified to store kind 14 events (docs/spec.md §5.1).
+relays = ["wss://relay.mostro.network", "wss://nos.lol"]
+
+# One entry per human solver to notify, with the pubkey of the key their
+# Mostro client uses (Mostrix: admin_privkey). `write` solvers receive handoffs
+# first. Do not list Serbero's own key here: it registers on Mostro as a
+# solver, but it does not message itself (startup rejects it).
+[[solvers]]
+pubkey = "c6047f9441ed7d6d3045406e95c07cd85c778e4b8cef3ca7abac09b95c709ee5"
+permission = "write"
+
+[[solvers]]
+pubkey = "f9308a019258c31049344f85f89d5229b531c845836f99b08601f113bce036f9"
+permission = "read"
+
+# Optional. Services such as mostro-watchdog that relay mediation progress to
+# a team chat. They get one line per mediation update solvers receive
+# (`Dispute <id> · handed off: <reason>`), never what the parties said, and
+# nothing while mediation is disabled.
+# [[observers]]
+# pubkey = "e493dbf1c10d80f3581e4904930b1404cc6c13900ee0758474fa94abe8c4cd13"
+
+[notify]
+renotify_after = "15m"
+
+[mediation]
+enabled = false
+default_language = "en"                   # language of the opening message
+languages = ["en", "es", "pt"]            # any language with a messages/<code>.toml catalog
+quiet_period = "20s"
+response_timeout = "30m"
+max_rounds = 4                            # question rounds per party before handing off
+max_message_chars = 2000
+max_messages_per_turn = 10
+self_resolution_timeout = "2h"
+handoff_grace = "30m"                     # facts gathered → time for the parties before the handoff
+
+[judge]
+provider = "typesafe"                     # typesafe | recorded
+model = "jev-1.13.0"                      # pin a concrete version
+# response_model = "jev-1.13.0"           # optional: pin the response snapshot id when a proxy/router returns a different id
+api_base = "https://api.typesafe.ai"
+api_key_env = "TYPESAFE_API_KEY"          # the operator's own key
+timeout = "10s"
+max_retries = 3
+
+# Thresholds, one table per "<provider>/<response_model>" (or "<provider>/<model>"
+# when response_model is unset). When using a router whose model ids include a
+# vendor prefix (e.g. response_model = "typesafe/jev-1.13-20260917"), the
+# provider prefix is still prepended, so the table key is
+# "typesafe/typesafe/jev-1.13-20260917". Without a table for the configured
+# judge, mediation stays disabled. These are the defaults of
+# docs/judgments.md §3, not yet calibrated on a full golden set: uncomment them
+# to run a pilot (docs/evaluation.md §3.1). With validated_languages empty,
+# Serbero gathers the facts and hands every case to the [[solvers]] above, so a
+# pilot needs at least one; it never guides the parties to release or cancel.
+# [judge.thresholds."typesafe/jev-1.13.0"]
+# guide = 0.90
+# fact = 0.80
+# human_request = 0.80
+# fraud = 0.60
+# conflict = 0.75
+# outside_scope = 0.80
+# validated_languages = []               # languages whose golden set passed for this judge (spec §7.7); empty in a pilot

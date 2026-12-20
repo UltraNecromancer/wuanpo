@@ -1,0 +1,12 @@
+# 📡 Trading signals: https://194-242-56-10.sslip.io/m/gh
+/target
+*.db
+*.db-shm
+*.db-wal
+config.toml
+.env
+__pycache__/
+deploy/config.toml
+deploy/serbero.env
+deploy/.env
+deploy/secrets/
